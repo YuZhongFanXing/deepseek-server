@@ -10,6 +10,8 @@
 2. 保存并点击「构建」。构建成功后，在「构建列表」发布，回到「我的镜像」复制带标签的完整地址。下方的通用镜像地址是此前发布的示例。若自己的账户已能使用该发布版本，可以直接复用。
 3. 如需项目专用依赖，在平台新建另一个 Dockerfile，用已发布的通用镜像完整地址作 `FROM`，加上项目依赖，再构建并发布。创建 Notebook 时填最终要用的那一层镜像的发布地址。
 
+![Platform build list showing the published image](docs/images/image-build.png)
+
 ## 2. 在学校平台创建 Notebook
 
 **已发布的通用镜像地址示例**。使用这个版本时，将下面整行粘贴到「Notebook 镜像」字段。自行发布时填「我的镜像」里显示的地址。
@@ -70,6 +72,8 @@ scp -P $port .\dsh-boot.sh "root@${server}:/home/jovyan/bishe/dsh-boot.sh"
 - 上传报 `dest open ... Failure` 时，核对外部端口对应的容器和 PVC 的挂载路径、读写设置。
 - 两个容器可共用可多点读写的 PVC。同时运行 Harness 时要使用不同的状态目录，避免覆盖同一份会话。
 - 请勿分享含 token 的链接、API Key 或容器密码。
+
+![Harness workspace picker showing project folders](docs/images/workspace-picker.png)
 
 ## Q&A
 
