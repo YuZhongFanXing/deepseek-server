@@ -71,6 +71,44 @@ scp -P $port .\dsh-boot.sh "root@${server}:/home/jovyan/bishe/dsh-boot.sh"
 - 两个容器可共用可多点读写的 PVC。同时运行 Harness 时要使用不同的状态目录，避免覆盖同一份会话。
 - 请勿分享含 token 的链接、API Key 或容器密码。
 
+## Q&A
+
+### 换项目时，需要新建存储空间吗？
+
+可以复用同一个 `bishe` PVC。在 File Browser 首页点 **New folder**，给每个项目建一个目录，例如 `/home/jovyan/bishe/new-project`。它和 `torsional-diffusion` 同级，都在卷内。把代码、数据和实验输出放在各自目录下。若把目录建成 `/home/jovyan/new-project`，它位于当前挂载范围之外。
+
+### 换镜像时，挂载路径还要填 /home/jovyan/bishe 吗？
+
+沿用仓库的启动脚本时，选原来的 `bishe (juicefs)`，路径填 `/home/jovyan/bishe`，保持「只读挂载」未勾选。「Notebook 镜像」填新项目的发布地址。各项目的镜像可继承同一个通用镜像，再加入专用依赖。截图中的镜像和计算资源是示例。
+
+![换项目镜像时仍把 bishe 可写挂载到 /home/jovyan/bishe](docs/images/qa-notebook-mount.png)
+
+### 换镜像后，怎么启动 Harness？原会话还在吗？
+
+新镜像需提供可用的 SSH 服务，并能运行 Node.js 和 Harness。使用同一个卷和默认状态目录时，旧会话仍在 `/home/jovyan/bishe/.dsh-state/sessions/`。界面显示的会话可能随工作区切换。当前配置可从卷上的 `.dsh-node/` 和 `.dsh-app/` 加载程序。也可以在基础镜像中预装程序，项目镜像继承它，登录状态和会话继续存到卷上。
+
+卷根目录已有 `dsh-boot.sh` 时可跳过上传。容器进入 `Running` 后创建 SSH 转发，在仓库目录用新容器分配的外部端口运行启动脚本。例如外部端口为 `20043` 时运行：
+
+```powershell
+.\dsh-web.ps1 -TargetHost 114.214.255.101 -Port 20043
+```
+
+网页打开后选择对应的项目目录。两个容器同时运行 Harness 时，应分别指定不同的状态目录，避免覆盖会话。
+
+### 浅色文件是什么？可以直接在网页里改文件吗？
+
+打开平台「存储空间」，点击卷右侧的蓝色文件夹图标，进入 File Browser。浅色条目是名称以 `.` 开头的隐藏文件或目录，深色条目是普通文件或目录。图中的 Harness、Codex 持久状态与项目目录都位于同一个 PVC。
+
+![File Browser 显示同卷的隐藏状态目录和普通项目目录](docs/images/qa-volume-files.png)
+
+在网页里打开有写权限的文本文件，编辑后点右上角的保存图标。也可以用上传按钮将 `dsh-boot.sh` 放到卷根目录。挂载同一卷的容器会看到这些文件。
+
+### 500 GiB 需要为每个容器再申请一次吗？
+
+多个容器可以复用已有的 `ReadWriteMany` PVC，共享同一份文件和容量。个人页面的存储配额显示已分配容量，File Browser 的用量条显示卷的实际使用量。只有需要单独划分存储容量或访问权限时，再考虑另建 PVC。
+
+
+
 ## 可选的任务镜像构建
 
 需要添加项目依赖时，可在平台「镜像构建」→「Dockerfile」使用课题组的 Jupyter + SSH 模板，在模板中添加依赖，然后保存并构建。在「构建列表」发布成功后，从「我的镜像」复制完整地址，回到第 2 节填写。
