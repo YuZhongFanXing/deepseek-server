@@ -131,7 +131,7 @@ mkdir -p "$DSH_HOME" && chmod 700 "$DSH_HOME" 2>/dev/null || true
 
 # ---------------- 复用 ----------------
 if svc_ok && [ -z "$FORCE" ]; then
-  TOKEN=$(grep -o 'token=[^ \t]*' "$LOG" 2>/dev/null | tail -n1 | cut -d= -f2)
+  TOKEN=$(grep -o 'token=[A-Za-z0-9_-]\+' "$LOG" 2>/dev/null | tail -n1 | cut -d= -f2)
   echo "[info] DSH is running, reusing"
   if [ -n "$TOKEN" ]; then
     echo ""
@@ -187,7 +187,7 @@ disown
 
 TOKEN=""
 for _ in $(seq 1 60); do
-  TOKEN=$(grep -o 'token=[^ \t]*' "$LOG" 2>/dev/null | tail -n1 | cut -d= -f2)
+  TOKEN=$(grep -o 'token=[A-Za-z0-9_-]\+' "$LOG" 2>/dev/null | tail -n1 | cut -d= -f2)
   [ -n "$TOKEN" ] && break
   sleep 1
 done
