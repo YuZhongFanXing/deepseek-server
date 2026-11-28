@@ -6,7 +6,7 @@
 
 镜像顺序为 `cuda:12.8.1-runtime-ubuntu22.04` → `general-ubuntu22-cu128:v1.0` → 按需构建的任务镜像。
 
-1. 打开平台「文档中心」，取得课题组的 Jupyter + SSH Dockerfile 模板。进入「镜像构建」→「Dockerfile」，新建或上传 Dockerfile。通用镜像以上述 CUDA 12.8.1 / Ubuntu 22.04 镜像为基础，配置通用 Python、PyTorch、Jupyter 和 SSH 环境。完整依赖和启动配置使用课题组模板。
+1. 打开平台「文档中心」，取得课题组的 Jupyter + SSH Dockerfile 模板。进入「镜像构建」→「Dockerfile」，新建或上传 Dockerfile。通用镜像以上述 CUDA 12.8.1 / Ubuntu 22.04 镜像为基础，配置通用 Python、PyTorch、Jupyter 和 SSH 环境。也可以用本仓库的 Dockerfile 和 dsh-boot.sh 作为构建上下文。
 2. 保存并点击「构建」。构建成功后，在「构建列表」发布，回到「我的镜像」复制带标签的完整地址。下方的通用镜像地址是此前发布的示例。若自己的账户已能使用该发布版本，可以直接复用。
 3. 如需项目专用依赖，在平台新建另一个 Dockerfile，用已发布的通用镜像完整地址作 `FROM`，加上项目依赖，再构建并发布。创建 Notebook 时填最终要用的那一层镜像的发布地址。
 
@@ -107,17 +107,10 @@ scp -P $port .\dsh-boot.sh "root@${server}:/home/jovyan/bishe/dsh-boot.sh"
 
 多个容器可以复用已有的 `ReadWriteMany` PVC，共享同一份文件和容量。个人页面的存储配额显示已分配容量，File Browser 的用量条显示卷的实际使用量。只有需要单独划分存储容量或访问权限时，再考虑另建 PVC。
 
+## 使用仓库 Dockerfile 构建
 
+将仓库根目录作为构建上下文，确保 Dockerfile 和 dsh-boot.sh 在同一目录。需要项目依赖时，可以修改 Python 安装步骤，或发布镜像后用其完整地址作为项目镜像的 FROM。
 
-## 可选的任务镜像构建
+新建容器时通过平台的运行时环境变量配置 SSH_ROOT_PASSWORD（示例占位符 <SSH_ROOT_PASSWORD>）和 JUPYTER_TOKEN（示例占位符 <JUPYTER_TOKEN>），或使用平台配置的 SSH 公钥。按第 2 节挂载 PVC。镜像内已包含启动脚本，首次运行 Harness 时按需将 Node.js 和 Harness 安装到挂载。
 
-需要添加项目依赖时，可在平台「镜像构建」→「Dockerfile」使用课题组的 Jupyter + SSH 模板，在模板中添加依赖，然后保存并构建。在「构建列表」发布成功后，从「我的镜像」复制完整地址，回到第 2 节填写。
-
-仓库也提供可选的 Dockerfile，可在有 Docker 和基础镜像访问权限的构建机上使用。将示例镜像标签换成平台可拉取且你有权限推送的仓库地址。基础镜像需提供可用的 SSH 服务及容器启动配置。
-
-```powershell
-docker build --build-arg BASE_IMAGE=114.214.255.101:30002/library/general-ubuntu22-cu128:v1.0 -t your-registry/your-project/deepseek-server:v1 .
-docker push your-registry/your-project/deepseek-server:v1
-```
-
-构建时可加 `--build-arg "EXTRA_PACKAGES=包名1 包名2"`。构建好的镜像内含启动脚本，首次启动时会按需安装 Node.js 和 Harness 到挂载。
+如果使用已经运行的容器，直接在新克隆的目录执行第 4 节的 scp 和 PowerShell 启动命令即可，无需运行本地 Docker。空 PVC 第一次会多出程序下载和安装步骤，网页也可能要求首次登录或填 API Key。上传完成后 PVC 根目录会保留 dsh-boot.sh。
